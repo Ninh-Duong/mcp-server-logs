@@ -78,7 +78,7 @@ type HubConfig = { openobserve?: { default_env?: string } & Partial<Record<OpenO
 
 /**
  * Accounts sent by a parent MCP (mcp-hub): CENTRAL_CONFIG_PATH names its JSON file with `openobserve` and `seq`
- * sections. They rank below variables already set and above the config/*.env files, which stay the fallback.
+ * sections. They rank below variables already set and below the config/*.env files, which win when filled in.
  */
 function readHubConfig(): HubConfig {
   const path = process.env.CENTRAL_CONFIG_PATH;
@@ -96,12 +96,17 @@ const hub = readHubConfig();
 export type ConfigSource = 'env' | 'hub' | 'local' | 'unset';
 
 ensureEnvFiles();
-// The hub's Seq account, then the one the CLI saves in config/seq.env; SEQ_* variables set by the MCP client win.
+// SEQ_* variables set by the MCP client win, then the account the CLI saves in config/seq.env, then the hub's.
 const seqFromEnv = Boolean(process.env.SEQ_SERVER_URL || process.env.SEQ_API_KEY);
-if (hub.seq?.server_url && process.env.SEQ_SERVER_URL === undefined) process.env.SEQ_SERVER_URL = hub.seq.server_url;
-if (hub.seq?.api_key && process.env.SEQ_API_KEY === undefined) process.env.SEQ_API_KEY = hub.seq.api_key;
-loadEnvFile(resolve(CONFIG_DIR, 'seq.env'));
-export const seqSource: ConfigSource = seqFromEnv ? 'env' : real(hub.seq?.server_url) ? 'hub' : real(process.env.SEQ_SERVER_URL) ? 'local' : 'unset';
+const seqLocal = readEnvFile(resolve(CONFIG_DIR, 'seq.env'));
+for (const [name, hubValue] of [['SEQ_SERVER_URL', hub.seq?.server_url], ['SEQ_API_KEY', hub.seq?.api_key]] as const) {
+  if (process.env[name] !== undefined) continue;
+  const local = seqLocal[name];
+  if (real(local)) process.env[name] = local;
+  else if (hubValue) process.env[name] = hubValue;
+  else if (local !== undefined) process.env[name] = local;
+}
+export const seqSource: ConfigSource = seqFromEnv ? 'env' : real(seqLocal.SEQ_SERVER_URL) ? 'local' : real(hub.seq?.server_url) ? 'hub' : 'unset';
 
 /** Accepts a raw token or a pasted Basic credential (base64 "email:password", optionally prefixed "Basic "). */
 export function splitBasicCredential(email: string, token: string): { email: string; token: string } {
@@ -131,20 +136,22 @@ export const config = {
   },
 };
 
-/** The account for `env` sent by the hub, else saved in config/openobserve.<env>.env, without making it active. */
+/** The account for `env` saved in config/openobserve.<env>.env, else sent by the hub, without making it active. */
 export function openObserveAccountFor(env: string): { env: OpenObserveEnv; url: string; email: string; token: string } {
   const key = env.toLowerCase() as OpenObserveEnv;
   if (!OPENOBSERVE_ENVS.includes(key)) throw new Error(`Unknown OpenObserve environment '${env}'. Use ${OPENOBSERVE_ENVS.join(', ')}`);
+  const saved = readEnvFile(openObserveEnvFile(key));
+  if (real(saved.OPENOBSERVE_URL)) return { env: key, ...parseAccount(saved.OPENOBSERVE_URL, saved.OPENOBSERVE_EMAIL, saved.OPENOBSERVE_TOKEN) };
   const fromHub = hub.openobserve?.[key];
   if (real(fromHub?.url)) return { env: key, ...parseAccount(fromHub?.url, fromHub?.email, fromHub?.token) };
-  const saved = readEnvFile(openObserveEnvFile(key));
   return { env: key, ...parseAccount(saved.OPENOBSERVE_URL, saved.OPENOBSERVE_EMAIL, saved.OPENOBSERVE_TOKEN) };
 }
 
-/** Where the account for `env` comes from: the hub's `openobserve.<env>`, config/openobserve.<env>.env, or nowhere. */
+/** Where the account for `env` comes from: config/openobserve.<env>.env, the hub's `openobserve.<env>`, or nowhere. */
 export function openObserveAccountSource(env: string): ConfigSource {
-  const { env: key, url } = openObserveAccountFor(env);
-  return real(hub.openobserve?.[key]?.url) ? 'hub' : url ? 'local' : 'unset';
+  const key = env.toLowerCase() as OpenObserveEnv;
+  if (real(readEnvFile(openObserveEnvFile(key)).OPENOBSERVE_URL)) return 'local';
+  return real(hub.openobserve?.[key]?.url) ? 'hub' : 'unset';
 }
 
 /**

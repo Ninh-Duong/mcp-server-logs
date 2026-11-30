@@ -100,19 +100,23 @@ const printAccounts = `const { config, openObserveAccountFor, openObserveAccount
   process.stdout.write(JSON.stringify({ openobserve: config.openobserve, seq: config.seq, stg: openObserveAccountFor('stg'), prod: openObserveAccountFor('prod'),
     sources: { dev: source('dev'), stg: source('stg'), prod: source('prod'), seq: seqSource } }));`;
 
-test('CENTRAL_CONFIG_PATH: hub accounts win over config/*.env, which stay the fallback per environment', async () => {
+test('CENTRAL_CONFIG_PATH: config/*.env win over hub accounts, which are the fallback per environment', async () => {
   const dir = configDir({ 'openobserve.stg.env': account('https://local-stg.example.test'), 'openobserve.prod.env': account('https://local-prod.example.test'), 'seq.env': 'SEQ_SERVER_URL=http://local-seq\nSEQ_API_KEY=local\n' });
   const central = hubFile({
-    openobserve: { default_env: 'stg', stg: { url: 'https://hub-stg.example.test/', email: 'h@example.test', token: 'ht' }, prod: { url: '', email: '', token: '' } },
+    openobserve: {
+      default_env: 'stg',
+      dev: { url: 'https://hub-dev.example.test/', email: 'h@example.test', token: 'ht' },
+      stg: { url: 'https://hub-stg.example.test/', email: 'h@example.test', token: 'ht' },
+      prod: { url: '', email: '', token: '' },
+    },
     seq: { server_url: 'https://hub-seq.example.test', api_key: 'hk' },
   });
   const parsed = JSON.parse((await runModule(printAccounts, { CONFIG_DIR: dir, CENTRAL_CONFIG_PATH: central })).stdout);
-  const hubStg = { env: 'stg', url: 'https://hub-stg.example.test', email: 'h@example.test', token: 'ht' };
-  assert.deepEqual(parsed.openobserve, hubStg, 'default_env picks the startup account');
-  assert.deepEqual(parsed.stg, hubStg);
-  assert.equal(parsed.prod.url, 'https://local-prod.example.test', 'an empty hub account falls back to the file');
-  assert.deepEqual(parsed.seq, { serverUrl: 'https://hub-seq.example.test', apiKey: 'hk' });
-  assert.deepEqual(parsed.sources, { dev: 'unset', stg: 'hub', prod: 'local', seq: 'hub' }, 'each account reports where it comes from');
+  assert.equal(parsed.openobserve.url, 'https://local-stg.example.test', 'default_env picks the startup account, from the local file');
+  assert.equal(parsed.stg.url, 'https://local-stg.example.test', 'the local file beats the hub');
+  assert.equal(parsed.prod.url, 'https://local-prod.example.test');
+  assert.deepEqual(parsed.seq, { serverUrl: 'http://local-seq', apiKey: 'local' });
+  assert.deepEqual(parsed.sources, { dev: 'hub', stg: 'local', prod: 'local', seq: 'local' }, 'a missing local account falls back to the hub; each reports its source');
 });
 
 test('CENTRAL_CONFIG_PATH: variables set by the client still win over the hub', async () => {
@@ -151,7 +155,7 @@ test('per-environment Seq files no longer override the Seq account', async () =>
 const printLogAccount = `const { logAccountSource } = await import('./dist/config.js'); process.stdout.write(logAccountSource());`;
 const logAccount = async (vars: Record<string, string>) => (await runModule(printLogAccount, vars)).stdout;
 
-test('logAccountSource: the OpenObserve dev account from the hub file wins over Seq', async () => {
+test('logAccountSource: the OpenObserve dev account from the hub file (no local file) wins over Seq', async () => {
   const central = hubFile({ openobserve: { dev: { url: 'https://hub-dev.example.test', email: 'h@example.test', token: 'ht' } } });
   const dir = configDir({ 'seq.env': 'SEQ_SERVER_URL=http://local-seq\nSEQ_API_KEY=local\n' });
   assert.equal(await logAccount({ CONFIG_DIR: dir, CENTRAL_CONFIG_PATH: central }), 'hub');

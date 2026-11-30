@@ -41,7 +41,7 @@ mcp-server-logs --preflight
 Which OpenObserve account MCP mode uses:
 - One server serves every environment: OpenObserve tools take `env` (`dev`, `stg` or `prod`) and use `config/openobserve.<env>.env` for that call. Register the server once (`mcp-logs`), never once per environment.
 - Calls without `env` use the default: `OPENOBSERVE_ENV` picks `config/openobserve.<env>.env` (its values win over `OPENOBSERVE_*` variables); without it, `OPENOBSERVE_URL` / `OPENOBSERVE_EMAIL` / `OPENOBSERVE_TOKEN` from the MCP client `env` block, else `config/openobserve.dev.env` when it has a URL.
-- Seq: `SEQ_SERVER_URL` / `SEQ_API_KEY` variables win over `config/seq.env`.
+- Seq: `SEQ_SERVER_URL` / `SEQ_API_KEY` variables win over `config/seq.env`, which wins over the hub.
 
 Optional settings (`LOG_DIR`, `CONFIG_DIR`, `AI_CONTEXT_DIR`, `OPENOBSERVE_ENV`, `AI_CONTEXT_TIME_ZONE`) can go in a root `.env`; see `.env.example`.
 
