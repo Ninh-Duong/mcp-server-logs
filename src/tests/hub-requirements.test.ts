@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { PROJECT_ROOT } from '../config.js';
 
-// The mcp-hub desktop app reads this file to warn about settings the Hub file leaves empty. The file names
-// key paths only; this test keeps it in the format mcp-hub expects and to the sections this server reads.
+// The batonworks desktop app reads this file to warn about settings the Hub file leaves empty. The file names
+// key paths only; this test keeps it in the format batonworks expects and to the sections this server reads.
 type Requirements = { version: number; groups: { id?: string; label: string; anyOf: string[][] }[] };
 
 const requirements = JSON.parse(readFileSync(join(PROJECT_ROOT, 'hub-requirements.json'), 'utf8')) as Requirements;

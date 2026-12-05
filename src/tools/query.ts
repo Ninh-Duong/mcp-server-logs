@@ -46,7 +46,7 @@ Never claim a root cause from a matching timestamp alone. Do not expose credenti
 export function registerQueryTools(server: McpServer, prefix: string, service: LogsService): void {
   server.registerTool(`${prefix}list_log_providers`, {
     title: 'List log providers',
-    description: 'List supported log providers (Seq, OpenObserve) and their configuration status, plus which OpenObserve environments (dev, stg, prod) have an account to pass as env. Each account reports its source: env (client variables), hub (mcp-hub config), local (config/*.env) or unset. This does not verify a network connection.',
+    description: 'List supported log providers (Seq, OpenObserve) and their configuration status, plus which OpenObserve environments (dev, stg, prod) have an account to pass as env. Each account reports its source: env (client variables), hub (batonworks config), local (config/*.env) or unset. This does not verify a network connection.',
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => {
     const providers = service.listProviders().map((p) => (p.name === 'seq' ? { ...p, source: seqSource } : p));
@@ -55,7 +55,7 @@ export function registerQueryTools(server: McpServer, prefix: string, service: L
 
   server.registerTool(`${prefix}config_status`, {
     title: 'Configuration status',
-    description: 'Where each required setting group comes from, for mcp-hub: {"groups": {"log_account": source}}, source being env (client variables), hub (mcp-hub config), local (config/*.env) or unset. log_account is the OpenObserve dev account, else Seq. Names only, no values; makes no network call.',
+    description: 'Where each required setting group comes from, for batonworks: {"groups": {"log_account": source}}, source being env (client variables), hub (batonworks config), local (config/*.env) or unset. log_account is the OpenObserve dev account, else Seq. Names only, no values; makes no network call.',
     inputSchema: {},
     annotations: { ...READ_LOCAL, idempotentHint: true },
   }, async () => json({ groups: { log_account: logAccountSource() } }));

@@ -27,7 +27,7 @@ const masterServer = new McpServer({
 
 // 2. Mount mcp-server-logs tools with an optional namespace prefix
 registerLogsTools(masterServer, {
-  prefix: 'logs__', // e.g. 'logs__query_logs', 'logs__export_openobserve_logs' (the mcp-hub alias prefix)
+  prefix: 'logs__', // e.g. 'logs__query_logs', 'logs__export_openobserve_logs' (the batonworks alias prefix)
 });
 
 // 3. Mount your other child features (e.g. database tools, metrics, deployment)
@@ -71,7 +71,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 // 1. Create client connection pointing to mcp-server-logs
-//    (mcp-hub instead expects a sibling layout: cwd ../mcp-server-logs, see ../mcp-hub/docs/mcps/mcp-server-logs.md)
+//    (batonworks instead expects a sibling layout: cwd ../mcp-server-logs, see ../batonworks/contracts/mcp-server-logs.md)
 const transport = new StdioClientTransport({
   command: 'node',
   args: ['./sub-mcps/mcp-server-logs/start.mjs'],

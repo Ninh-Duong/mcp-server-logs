@@ -18,7 +18,7 @@
 | Path | Responsibility |
 |---|---|
 | `src/index.ts` | entry point (MCP stdio, `--cli`, `--preflight`) and the library exports |
-| `src/config.ts` | folders, account files (`config/openobserve.<env>.env`, `config/seq.env`), accounts sent by mcp-hub (`CENTRAL_CONFIG_PATH`), placeholder detection |
+| `src/config.ts` | folders, account files (`config/openobserve.<env>.env`, `config/seq.env`), accounts sent by batonworks (`CENTRAL_CONFIG_PATH`), placeholder detection |
 | `src/service.ts` | `LogsService`: `query_logs` goes to one provider: the named one, else OpenObserve when its account is configured, else Seq |
 | `src/providers/` | `base.ts` levels/time bounds · `seq.ts` · `openobserve.ts` (HTTP, paging, flows) · `openobserve-sql.ts` (pure SQL, noise filter, stream shape) · `index.ts` registry |
 | `src/tools/` | MCP tools: `common.ts` (`run`, results, shared zod fields, annotations) · `query.ts` · `openobserve.ts` · `ai-context.ts` |
@@ -92,11 +92,11 @@ Then add tests with a fake server (see `src/tests/seq.test.ts`).
 ## 4. MCP Tools Reference
 
 ### Tool: `list_log_providers`
-- **Purpose**: Lists all known log backends, whether their credentials are configured, and endpoint URLs, plus `openobserve_environments` (which of dev/stg/prod have an account). The Seq provider and each environment carry `source`: `env` (client variables), `hub` (mcp-hub's file), `local` (`config/*.env`) or `unset`; `--preflight` shows the same.
+- **Purpose**: Lists all known log backends, whether their credentials are configured, and endpoint URLs, plus `openobserve_environments` (which of dev/stg/prod have an account). The Seq provider and each environment carry `source`: `env` (client variables), `hub` (the hub's file), `local` (`config/*.env`) or `unset`; `--preflight` shows the same.
 - **Parameters**: None.
 
 ### Tool: `config_status`
-- **Purpose**: For mcp-hub: where each required setting group of `hub-requirements.json` comes from, as `{"groups": {"log_account": "<source>"}}` with source `env`, `hub`, `local` or `unset`. `log_account` is the OpenObserve dev account (url, email, token) when complete, else Seq (server URL and API key), else `unset`. Names only, never values or paths; no network call. A new required group in `hub-requirements.json` needs its `id` here too.
+- **Purpose**: For batonworks: where each required setting group of `hub-requirements.json` comes from, as `{"groups": {"log_account": "<source>"}}` with source `env`, `hub`, `local` or `unset`. `log_account` is the OpenObserve dev account (url, email, token) when complete, else Seq (server URL and API key), else `unset`. Names only, never values or paths; no network call. A new required group in `hub-requirements.json` needs its `id` here too.
 - **Parameters**: None.
 
 ### Tool: `query_logs`
@@ -112,7 +112,7 @@ Then add tests with a fake server (see `src/tests/seq.test.ts`).
   - `level` *(optional string or string[])*: `'Verbose' | 'Debug' | 'Information' | 'Warning' | 'Error' | 'Fatal'`. One level = minimum severity (`'Warning'` → Warning, Error, Fatal); an array = exactly those levels.
   - `env` *(optional `'dev' | 'stg' | 'prod'`)*: OpenObserve account for this call (`config/openobserve.<env>.env`); omit for the server default.
 
-**One server, every environment**: every OpenObserve tool (and `query_logs`, `export_openobserve_logs`) takes the same optional `env`. `withOpenObserveEnv` / `openObserveAccount()` (`src/config.ts`) scope the account to one call; never read `config.openobserve` directly in a provider or tool. Under mcp-hub, `CENTRAL_CONFIG_PATH` names the hub's JSON file whose `openobserve` (`default_env`, `dev`/`stg`/`prod` = `{url, email, token}`) and `seq` (`server_url`, `api_key`) sections rank between variables already set and the `config/*.env` files (an empty account falls back to its file). `read_ai_context` takes no `env`: it uses the export's own.
+**One server, every environment**: every OpenObserve tool (and `query_logs`, `export_openobserve_logs`) takes the same optional `env`. `withOpenObserveEnv` / `openObserveAccount()` (`src/config.ts`) scope the account to one call; never read `config.openobserve` directly in a provider or tool. Under batonworks, `CENTRAL_CONFIG_PATH` names the hub's JSON file whose `openobserve` (`default_env`, `dev`/`stg`/`prod` = `{url, email, token}`) and `seq` (`server_url`, `api_key`) sections rank between variables already set and the `config/*.env` files (an empty account falls back to its file). `read_ai_context` takes no `env`: it uses the export's own.
 
 OpenObserve also exposes `list_openobserve_organizations`, `list_openobserve_streams`, `list_openobserve_stream_schema`, `list_openobserve_services`, `get_openobserve_service_logs`, `export_openobserve_logs` (writes ONE `ai-context/` export folder per call, `<from>_<to>_<service>_<levels>_<rows>` in `AI_CONTEXT_TIME_ZONE` (default UTC), with encrypted files `SUMMARY.lhub`, `services/<service>/<level>.lhub`, `rcid/<field>-<id>.lhub`; framework noise only counted unless `include_noise`; `skip_duplicates`, default true, drops rows already saved by an overlapping export), `list_ai_context_snapshots` (export folders), `read_ai_context` (decrypts one file of a folder in memory: `SUMMARY.lhub` first, then `file`/`offset` or `grep`), `find_openobserve_logs_by_rcid`, and `search_openobserve_logs`. See `docs/OPENOBSERVE_GUIDE.md`.
 
@@ -120,7 +120,7 @@ OpenObserve also exposes `list_openobserve_organizations`, `list_openobserve_str
 
 **Tool rule**: register tools with `server.registerTool(name, { title, description, inputSchema, annotations }, handler)` (not the deprecated `server.tool`), wrap the body in `run(toolName, …)` (or `runIn(toolName, env, …)` for OpenObserve tools) from `src/tools/common.ts`, and set `readOnlyHint` (false only for tools that write, like `export_openobserve_logs`) and `openWorldHint` (true when it calls OpenObserve or Seq).
 
-**Prompts and server instructions**: prompts `investigate_api_bug` (bug report → live SQL search) and `analyze_ai_context` (question → read an export through `read_ai_context` → compare with the caller's source). On connect the server sends `logsInstructions()` (`src/tools/index.ts`) as MCP server instructions. It is the only guidance an agent in another repository gets over a direct connection, because that agent never sees this file (under mcp-hub, agents get the hub's contract instead: `../mcp-hub/docs/mcps/mcp-server-logs.md`). When a tool or rule changes, update those instructions in the same change.
+**Prompts and server instructions**: prompts `investigate_api_bug` (bug report → live SQL search) and `analyze_ai_context` (question → read an export through `read_ai_context` → compare with the caller's source). On connect the server sends `logsInstructions()` (`src/tools/index.ts`) as MCP server instructions. It is the only guidance an agent in another repository gets over a direct connection, because that agent never sees this file (under batonworks, agents get the hub's contract instead: `../batonworks/contracts/mcp-server-logs.md`). When a tool or rule changes, update those instructions in the same change.
 
 **ai-context rule**: the `.lhub` extension, the `LHUB3` magic and the HKDF info `'mcp-log-hub/ai-context/v1'` (`src/ai-context/lhub.ts`) are frozen file-format constants from the project's earlier name: never rename them, or every existing export becomes unreadable. `.lhub` files are encrypted with the OpenObserve organization identifier. Never open them with file tools or write code that decrypts them outside `src/ai-context/`; read them only through `read_ai_context`, which first checks that the account in `config/openobserve.<env>.env` connects and is enabled for the export's organization. Reading order: `SUMMARY.lhub` (whole export, Bugs table) → the `services/<service>/<level>.lhub` line it points to → that request's `rcid/` file. Folder and file names are plaintext (range, services, levels, row count, rcid values); never put log content or an organization identifier in a name. Never write an organization identifier to disk (`ai-context/`, `logs/`, file headers); use the organization name.
 
@@ -140,4 +140,4 @@ This repository is designed to be consumed as a feature by a Master MCP.
 
 Refer to `docs/PARENT_MCP_GUIDE.md` for comprehensive integration examples.
 
-To connect this server to an AI client (Antigravity, Claude Code, Cursor, Copilot, Codex, …), follow `docs/AI_AGENT_SETUP.md`. When the launch command, env variables or tool names change, update that file in the same change, plus the mcp-hub contract `../mcp-hub/docs/mcps/mcp-server-logs.md` and its allowlist template `../mcp-hub/config/hub.example.json`.
+To connect this server to an AI client (Antigravity, Claude Code, Cursor, Copilot, Codex, …), follow `docs/AI_AGENT_SETUP.md`. When the launch command, env variables or tool names change, update that file in the same change, plus the batonworks contract `../batonworks/contracts/mcp-server-logs.md` and its allowlist template `../batonworks/config/hub.example.json`.

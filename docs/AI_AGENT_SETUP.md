@@ -335,7 +335,7 @@ get_openobserve_service_logs    { "env": "prod", "organization": "…", "stream"
 ```
 
 - `env` picks `config/openobserve.<env>.env` for that call only. Without `env`, the default is used: `OPENOBSERVE_ENV` from the entry, else `OPENOBSERVE_URL` / `OPENOBSERVE_EMAIL` / `OPENOBSERVE_TOKEN` from the entry, else `config/openobserve.dev.env` if it has a URL, else no default (pass `env`).
-- Under mcp-hub, the hub can send the accounts instead: `CENTRAL_CONFIG_PATH` in the entry's `env` names a JSON file whose `openobserve` / `seq` sections are the fallback behind the `config/*.env` files (a filled file wins; a missing or placeholder file falls back to the hub) (see `../mcp-hub/docs/mcps/mcp-server-logs.md`). `list_log_providers` and `--preflight` show where each account comes from: `env`, `hub`, `local` or `unset`. `config_status` (no input, no network call) gives the Hub the source of its required `log_account` group (the OpenObserve dev account, else Seq) as `{"groups": {"log_account": "local"}}`.
+- Under batonworks, the hub can send the accounts instead: `CENTRAL_CONFIG_PATH` in the entry's `env` names a JSON file whose `openobserve` / `seq` sections are the fallback behind the `config/*.env` files (a filled file wins; a missing or placeholder file falls back to the hub) (see `../batonworks/contracts/mcp-server-logs.md`). `list_log_providers` and `--preflight` show where each account comes from: `env`, `hub`, `local` or `unset`. `config_status` (no input, no network call) gives the Hub the source of its required `log_account` group (the OpenObserve dev account, else Seq) as `{"groups": {"log_account": "local"}}`.
 - `read_ai_context` needs no `env`: it uses the environment written in the export.
 - An environment works once its file is filled in (step 5); no change to the client config is needed.
 - Seq: `SEQ_SERVER_URL` / `SEQ_API_KEY` in the entry's `env` win over `config/seq.env`. Prefer the file, so the key is not in the client config:
@@ -355,7 +355,7 @@ get_openobserve_service_logs    { "env": "prod", "organization": "…", "stream"
 | Server not listed in the client | Wrong file or key (§4), invalid JSON after the edit, backslashes not escaped, client not reloaded. Restore the `.bak` if needed. |
 | `spawn node ENOENT` / server fails to start in a GUI app | The app does not see your shell PATH. Use the absolute node path from step 3 as `command`. |
 | Timeout on first start | The first run installs and builds. Run step 4 first, or raise the client's startup timeout (Codex `startup_timeout_sec`, OpenCode `timeout`). |
-| `configured: false` / `WARN … unavailable` / `Missing OPENOBSERVE_URL … (PROD)` | That environment's `config/openobserve.<env>.env` (or, under mcp-hub, its `openobserve.<env>` section) is missing or still has placeholders. |
+| `configured: false` / `WARN … unavailable` / `Missing OPENOBSERVE_URL … (PROD)` | That environment's `config/openobserve.<env>.env` (or, under batonworks, its `openobserve.<env>` section) is missing or still has placeholders. |
 | 401 / 403 from `list_openobserve_organizations` | Wrong email/token, or the service account is not enabled for the organization. See [OPENOBSERVE_GUIDE.md](OPENOBSERVE_GUIDE.md). |
 | `OpenObserve URL must use HTTPS` | Use the `https://` URL (plain HTTP is accepted only for localhost). |
 | Anything else | Server log: `<MCP_LOGS_PATH>/logs/YYYY/MM/mcp-process-YYYY-MM-DD.log`. Client log: see your §4 subsection. |
@@ -364,7 +364,7 @@ get_openobserve_service_logs    { "env": "prod", "organization": "…", "stream"
 
 ## 7. After connecting
 
-- Start with the prompts (direct connection only; under mcp-hub see [README](../README.md#-running-under-mcp-hub)) `investigate_api_bug` (bug report → live log search) or `analyze_ai_context` (question → read an export → compare with source).
+- Start with the prompts (direct connection only; under batonworks see [README](../README.md#-running-under-batonworks)) `investigate_api_bug` (bug report → live log search) or `analyze_ai_context` (question → read an export → compare with source).
 - ai-context exports are read **only** through `list_ai_context_snapshots` and `read_ai_context`: `SUMMARY.lhub` first, then the `file:line` it points to, then the request's `rcid/` file. Never open `.lhub` files or the `ai-context/` folder with file tools.
-- The server sends these rules as MCP server instructions on connect (direct connection only; under mcp-hub the hub's contract `../mcp-hub/docs/mcps/mcp-server-logs.md` replaces them). Optional rule for the consuming repository: see [README](../README.md#using-it-from-another-repository-eg-antigravity-on-your-backend-repo).
+- The server sends these rules as MCP server instructions on connect (direct connection only; under batonworks the hub's contract `../batonworks/contracts/mcp-server-logs.md` replaces them). Optional rule for the consuming repository: see [README](../README.md#using-it-from-another-repository-eg-antigravity-on-your-backend-repo).
 - Full tool list: [AGENTS.md §4](../AGENTS.md#4-mcp-tools-reference).

@@ -60,14 +60,16 @@ npm run preflight
 
 ---
 
-## 🔀 Running under mcp-hub
+## 🔀 Running under batonworks
 
-If you use [mcp-hub](../mcp-hub/README.md), the hub starts this server for you; skip the direct-connection steps below.
+**Former name:** the hub was called `mcp-hub` until 2026-12-05, so older commits, issues, and notes use that name.
 
-- Clone this repo next to `mcp-hub`, in the same parent folder: the hub template runs `node start.mjs` with `cwd: ../mcp-server-logs`.
-- Setup steps: `../mcp-hub/README.md` (Default setup). Tool contract: `../mcp-hub/docs/mcps/mcp-server-logs.md`.
+If you use [batonworks](../batonworks/README.md), the hub starts this server for you; skip the direct-connection steps below.
+
+- Clone this repo next to `batonworks`, in the same parent folder: the hub template runs `node start.mjs` with `cwd: ../mcp-server-logs`.
+- Setup steps: `../batonworks/README.md` (Default setup). Tool contract: `../batonworks/contracts/mcp-server-logs.md`.
 - Fill `config/openobserve.<env>.env` for dev, stg and prod (the hub smoke check calls each), then run `node start.mjs --preflight` once before first use.
-- `hub-requirements.json` lists the settings the hub checks in its file: an OpenObserve dev account or Seq. A gap shows as **Config incomplete** in the mcp-hub desktop app; the server still starts and uses its own `config/*.env` files.
+- `hub-requirements.json` lists the settings the hub checks in its file: an OpenObserve dev account or Seq. A gap shows as **Config incomplete** in the batonworks desktop app; the server still starts and uses its own `config/*.env` files.
 - Do not also register a direct `mcp-logs` server in the same client; every tool would appear twice.
 - The hub exposes the tools as `logs__<tool>` (e.g. `logs__query_logs`). It does not forward this server's MCP instructions or prompts (`investigate_api_bug`, `analyze_ai_context`); agents get the hub's contract instead.
 
@@ -178,7 +180,7 @@ The agent working in your backend repo starts this repository as an MCP server a
 Backend repo open in Antigravity
   AI agent ──► client starts: node <this repo>/start.mjs   (installs/builds if needed; one server for dev/stg/prod)
            ◄── on connect, server instructions: "read ai-context only through read_ai_context, never open .lhub files"
-                (direct connection only; under mcp-hub the agent gets the hub's contract)
+                (direct connection only; under batonworks the agent gets the hub's contract)
   AI agent ──► list_ai_context_snapshots ─► read_ai_context (SUMMARY → file:line → rcid/)
                                                └─ each call: account for that env ↔ organization → decrypt in memory
   AI agent ──► compares the logs with the backend source in its own workspace
@@ -199,7 +201,7 @@ Backend repo open in Antigravity
 2. **Ask.** Use the `analyze_ai_context` prompt (question, optional export folder), or [copy-paste prompt 3](#3-analyse-the-newest-ai-context-export).
 3. **Optional rule in the backend repo**, so you do not have to repeat it: [copy-paste prompt 5](#5-optional-rule-for-the-workspace-so-you-never-repeat-the-reading-order).
 
-The server already sends the same rules as MCP *server instructions* when the agent connects, so most agents follow them without the extra rule (direct connection only; under mcp-hub see [Running under mcp-hub](#-running-under-mcp-hub)).
+The server already sends the same rules as MCP *server instructions* when the agent connects, so most agents follow them without the extra rule (direct connection only; under batonworks see [Running under batonworks](#-running-under-batonworks)).
 
 **Lifecycle and resources.** The client starts the server once (when it opens, or when you enable the server) and keeps it for the whole session; it is not started per call. It exits when the client closes it (closing the app, disabling or refreshing the server). Measured on Windows:
 

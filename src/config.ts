@@ -77,7 +77,7 @@ type HubAccount = { url?: string; email?: string; token?: string };
 type HubConfig = { openobserve?: { default_env?: string } & Partial<Record<OpenObserveEnv, HubAccount>>; seq?: { server_url?: string; api_key?: string } };
 
 /**
- * Accounts sent by a parent MCP (mcp-hub): CENTRAL_CONFIG_PATH names its JSON file with `openobserve` and `seq`
+ * Accounts sent by a parent MCP (batonworks): CENTRAL_CONFIG_PATH names its JSON file with `openobserve` and `seq`
  * sections. They rank below variables already set and below the config/*.env files, which win when filled in.
  */
 function readHubConfig(): HubConfig {
