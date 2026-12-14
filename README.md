@@ -67,7 +67,7 @@ npm run preflight
 If you use [batonworks](../batonworks/README.md), the hub starts this server for you; skip the direct-connection steps below.
 
 - Clone this repo next to `batonworks`, in the same parent folder: the hub template runs `node start.mjs` with `cwd: ../mcp-server-logs`.
-- Setup steps: `../batonworks/README.md` (Default setup). Tool contract: `../batonworks/contracts/mcp-server-logs.md`.
+- Setup steps: `../batonworks/README.md` (Default setup). Tool contract: `../batonworks/contracts/mcp-server-logs/` (`rules.md`, `skills.md`).
 - Fill `config/openobserve.<env>.env` for dev, stg and prod (the hub smoke check calls each), then run `node start.mjs --preflight` once before first use.
 - `hub-requirements.json` lists the settings the hub checks in its file: an OpenObserve dev account or Seq. A gap shows as **Config incomplete** in the batonworks desktop app; the server still starts and uses its own `config/*.env` files.
 - Do not also register a direct `mcp-logs` server in the same client; every tool would appear twice.

@@ -71,7 +71,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 // 1. Create client connection pointing to mcp-server-logs
-//    (batonworks instead expects a sibling layout: cwd ../mcp-server-logs, see ../batonworks/contracts/mcp-server-logs.md)
+//    (batonworks instead expects a sibling layout: cwd ../mcp-server-logs, see ../batonworks/contracts/mcp-server-logs/)
 const transport = new StdioClientTransport({
   command: 'node',
   args: ['./sub-mcps/mcp-server-logs/start.mjs'],
