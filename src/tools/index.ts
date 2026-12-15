@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { LogsService, defaultLogsService } from '../service.js';
 import { registerAiContextTools, registerAnalyzePrompt } from './ai-context.js';
+import { registerBatonTools } from './baton.js';
 import { registerOpenObserveTools } from './openobserve.js';
 import { registerBugPrompt, registerQueryTools } from './query.js';
 
@@ -22,6 +23,7 @@ export function registerLogsTools(server: McpServer, options: RegisterToolsOptio
   registerQueryTools(server, prefix, options.service || defaultLogsService);
   registerOpenObserveTools(server, prefix);
   registerAiContextTools(server, prefix);
+  registerBatonTools(server, prefix);
 }
 
 /**

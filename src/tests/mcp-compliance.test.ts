@@ -19,7 +19,7 @@ test('MCP Specification: Tool definitions, naming syntax, and annotations compli
   const { client } = await createClient();
   const { tools } = await client.listTools();
 
-  assert.equal(tools.length, 13, 'exactly 13 tools registered');
+  assert.equal(tools.length, 16, 'exactly 16 tools registered (13 domain tools and 3 batonworks tools)');
 
   const MCP_NAME_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 

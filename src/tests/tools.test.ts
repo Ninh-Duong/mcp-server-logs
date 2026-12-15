@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { CONFIG_DIR, config } from '../config.js';
+import { TOOLS as MEANINGS, manifest } from '../tools/baton.js';
 import { registerLogsTools } from '../tools/index.js';
 import { logger } from '../utils/logger.js';
 import { routed, us } from './helpers.js';
@@ -16,7 +17,7 @@ afterEach(() => { globalThis.fetch = oldFetch; });
 const TOOLS = [
   'list_log_providers', 'config_status', 'query_logs', 'list_openobserve_organizations', 'list_openobserve_streams', 'list_openobserve_stream_schema',
   'list_openobserve_services', 'get_openobserve_service_logs', 'export_openobserve_logs', 'list_ai_context_snapshots', 'read_ai_context',
-  'find_openobserve_logs_by_rcid', 'search_openobserve_logs',
+  'find_openobserve_logs_by_rcid', 'search_openobserve_logs', 'baton_describe', 'baton_health', 'baton_fetch',
 ];
 
 /** A real MCP client connected in memory to a server with the mcp-server-logs tools, so argument validation and defaults apply. */
@@ -219,4 +220,50 @@ test('one server serves every environment: OpenObserve tools take env', async ()
   const missing = await call(client, 'list_openobserve_organizations', { env: 'stg' });
   assert.deepEqual([missing.isError, /Missing OPENOBSERVE_URL.*\(STG\)/.test(missing.text)], [true, true], missing.text);
   assert.equal((await call(client, 'query_logs', { provider: 'openobserve', env: 'qa' })).isError, true, 'env is validated');
+});
+
+/** Calls a tool; returns its structuredContent and whether it failed. */
+async function envelope(client: Client, name: string, args: Record<string, unknown> = {}): Promise<{ body: Record<string, any>; isError: boolean }> {
+  const result = await client.callTool({ name, arguments: args }) as { structuredContent: Record<string, any>; isError?: boolean };
+  return { body: result.structuredContent, isError: Boolean(result.isError) };
+}
+
+test('batonworks child protocol: the manifest matches the tools, and every domain tool returns the envelope', async () => {
+  const client = await connect();
+  const tools = new Map((await client.listTools()).tools.map((t) => [t.name, t]));
+  const described = (await envelope(client, 'baton_describe')).body;
+  assert.deepEqual(described, manifest());
+  for (const [name, meaning] of Object.entries(MEANINGS)) {
+    assert.ok(tools.has(name), `${name} is described and registered`);
+    assert.equal(tools.get(name)!.annotations?.readOnlyHint, meaning.kind !== 'write', `${name} annotation agrees with its kind`);
+  }
+  assert.deepEqual(Object.keys((manifest('logs_') as { tools: object }).tools).filter((n) => !n.startsWith('logs_')), [], 'the prefix applies');
+
+  assert.deepEqual((await envelope(client, 'config_status')).body, { schema: 'batonworks.result/v1', status: 'ok' });
+  const missing = await envelope(client, 'read_ai_context', { snapshot: 'no-such-export', file: 'SUMMARY.lhub' });
+  assert.equal(missing.isError, true);
+  assert.deepEqual([missing.body.status, missing.body.error.kind], ['error', 'not_found']);
+  const fetched = await envelope(client, 'baton_fetch', { ref: 'r-1', cursor: 'c2' });
+  assert.deepEqual([fetched.isError, fetched.body.error.kind], [true, 'not_found']);
+});
+
+test('baton_health reports the log account source and, on request, whether OpenObserve answers', async () => {
+  const client = await connect();
+  const health = async (check: string) => (await envelope(client, 'baton_health', { check })).body;
+  const unset = { schema: 'batonworks.health/v1', status: 'not_configured', groups: { log_account: 'unset' }, upstream: 'skipped' };
+  assert.deepEqual(await health('config'), unset);
+  assert.deepEqual(await health('connection'), unset, 'no account: no network call');
+  const devFile = join(CONFIG_DIR, 'openobserve.dev.env');
+  writeFileSync(devFile, 'OPENOBSERVE_URL=https://dev.example.test\nOPENOBSERVE_EMAIL=reader@example.test\nOPENOBSERVE_TOKEN=d\n');
+  try {
+    assert.deepEqual(await health('config'), { ...unset, status: 'ok', groups: { log_account: 'local' } });
+    fakeStream();
+    assert.deepEqual(await health('connection'), { ...unset, status: 'ok', groups: { log_account: 'local' }, upstream: 'ok' });
+    writeFileSync(devFile, 'OPENOBSERVE_URL=https://dev.example.test\nOPENOBSERVE_EMAIL=reader@example.test\nOPENOBSERVE_TOKEN=other\n');
+    globalThis.fetch = async () => { throw new Error('connect ECONNREFUSED'); };
+    const down = await (await connect()).callTool({ name: 'baton_health', arguments: { check: 'connection' } });
+    assert.deepEqual([(down.structuredContent as any).status, (down.structuredContent as any).upstream], ['unreachable', 'unreachable']);
+  } finally {
+    rmSync(devFile, { force: true });
+  }
 });

@@ -10,7 +10,24 @@ export interface ToolResult {
   isError?: boolean;
 }
 
-export const text = (body: string): ToolResult => ({ content: [{ type: 'text', text: body }] });
+/** The batonworks result envelope (batonworks.result/v1) every domain tool returns as `structuredContent`. */
+export const RESULT = 'batonworks.result/v1';
+const ERROR_KINDS: Array<[RegExp, string]> = [
+  [/not configured|missing or incomplete/i, 'not_configured'],
+  [/^No access|not accessible|not enabled/i, 'no_access'],
+  [/not found|^No file/i, 'not_found'],
+  [/required|^Only a single|^Invalid|^Unknown OpenObserve environment|must /i, 'invalid_input'],
+];
+
+/** The envelope's `error.kind` for an error message; `upstream` when none fits. */
+export const errorKind = (message: string): string => ERROR_KINDS.find(([pattern]) => pattern.test(message))?.[1] ?? 'upstream';
+
+/** A result whose `structuredContent` is `data`, with the same JSON as its one text block. */
+export const structured = (data: Record<string, unknown>): ToolResult =>
+  ({ content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data });
+
+export const text = (body: string): ToolResult =>
+  ({ content: [{ type: 'text', text: body }], structuredContent: { schema: RESULT, status: 'ok' } });
 export const json = (data: unknown): ToolResult => text(JSON.stringify(data));
 
 /**
@@ -22,7 +39,9 @@ export async function run(tool: string, body: () => Promise<ToolResult>, prefix 
     return await body();
   } catch (err) {
     logger.error('mcp.tool_failed', { tool, errorType: err instanceof Error ? err.name : 'UnknownError' });
-    return { isError: true, content: [{ type: 'text', text: `${prefix}${(err as Error).message}` }] };
+    const message = `${prefix}${(err as Error).message}`;
+    const error = { kind: errorKind((err as Error).message), message: message.slice(0, 2000) };
+    return { isError: true, content: [{ type: 'text', text: message }], structuredContent: { schema: RESULT, status: 'error', error } };
   }
 }
 
