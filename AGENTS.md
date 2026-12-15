@@ -95,14 +95,10 @@ Then add tests with a fake server (see `src/tests/seq.test.ts`).
 - **Purpose**: Lists all known log backends, whether their credentials are configured, and endpoint URLs, plus `openobserve_environments` (which of dev/stg/prod have an account). The Seq provider and each environment carry `source`: `env` (client variables), `hub` (the hub's file), `local` (`config/*.env`) or `unset`; `--preflight` shows the same.
 - **Parameters**: None.
 
-### Tool: `config_status`
-- **Purpose**: For batonworks: where each required setting group of `hub-requirements.json` comes from, as `{"groups": {"log_account": "<source>"}}` with source `env`, `hub`, `local` or `unset`. `log_account` is the OpenObserve dev account (url, email, token) when complete, else Seq (server URL and API key), else `unset`. Names only, never values or paths; no network call. A new required group in `hub-requirements.json` needs its `id` here too.
-- **Parameters**: None.
-
 ### Tools for batonworks only: `baton_describe`, `baton_health`, `baton_fetch`
-- **Purpose**: the [Batonworks Child Protocol v1](../batonworks/docs/child-protocol.md). `baton_describe` returns the manifest `TOOLS` in `src/tools/baton.ts` (what each tool means: kind, capability, entities, scope, evidence, writes); `baton_health` (`check`: `config` or `connection`) returns the `log_account` source and, for `connection`, whether OpenObserve dev answers (Seq is not probed); `baton_fetch` answers `not_found`, because this server keeps no result pages. batonworks hides these tools from agents.
+- **Purpose**: the [Batonworks Child Protocol v1](../batonworks/docs/child-protocol.md). `baton_describe` returns the manifest `TOOLS` in `src/tools/baton.ts` (what each tool means: kind, capability, entities, scope, evidence, writes); `baton_health` (`check`: `config` or `connection`) returns where the `hub-requirements.json` group `log_account` comes from (`env`, `hub`, `local` or `unset`: the OpenObserve dev account when complete, else Seq; names only; a new required group needs its `id` there too) and, for `connection`, whether OpenObserve dev answers (Seq is not probed); `baton_fetch` answers `not_found`, because this server keeps no result pages. batonworks hides these tools from agents.
 - **Envelope**: every tool result carries `structuredContent` `{"schema": "batonworks.result/v1", "status": "ok"}`, or on failure `status: "error"` with `error.kind` (`errorKind` in `src/tools/common.ts`) and the `isError` flag; the text block is unchanged. Build results with `text`/`json` and throw inside `run`, and the envelope follows.
-- **When a tool changes**: a new, renamed or re-kinded tool needs its entry in `TOOLS` in the same change; check with `uv run python scripts/check_child.py mcp-server-logs` in batonworks. `config_status` stays as an alias of `baton_health` `config` until batonworks drops it.
+- **When a tool changes**: a new, renamed or re-kinded tool needs its entry in `TOOLS` in the same change; check with `uv run python scripts/check_child.py mcp-server-logs` in batonworks.
 
 ### Tool: `query_logs`
 - **Purpose**: Retrieves logs with filtering, time range bounding, and level filtering.

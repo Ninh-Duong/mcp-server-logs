@@ -25,7 +25,7 @@ test('hub-requirements.json is version 1 with groups of key paths', () => {
   }
 });
 
-test('the log account group has the id config_status reports', () => {
+test('the log account group has the id baton_health reports', () => {
   assert.deepEqual(requirements.groups.map((g) => g.id), ['log_account']);
 });
 
